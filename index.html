@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -5,47 +6,99 @@
 <title>Trip Zero Radio</title>
 <style>
 body {
-  background: transparent;
+  background: #111;
   color: white;
   font-family: Arial, sans-serif;
   text-align: center;
+  padding: 30px;
 }
 button {
-  padding: 12px 24px;
+  padding: 12px 18px;
+  margin: 5px;
+  border: none;
   border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+}
+audio {
+  width: 100%;
+  max-width: 400px;
 }
 </style>
 </head>
 <body>
 
-<h3>TRIP ZERO RADIO</h3>
-<p id="status">Connecting...</p>
+<h2>TRIP ZERO RADIO</h2>
+<p id="track">handpan 1</p>
 
-<audio id="radio" autoplay loop
-preload="auto"></audio>
+<audio id="radio" controls preload="metadata"></audio>
 
-<button onclick="start()">Play Music</button>
+<br><br>
+
+<button onclick="changeTrack(-1)">Previous</button>
+<button onclick="playMusic()">Play</button>
+<button onclick="changeTrack(1)">Next</button>
+<br>
+<button onclick="toggleShuffle()" id="shuffle">
+Shuffle: OFF
+</button>
+
+<p id="status">Ready to play</p>
 
 <script>
+const playlist = [
+  "handpan 1.mp3"
+];
+
+let current = 0;
+let shuffle = false;
+
 const radio = document.getElementById("radio");
-const status = document.getElementById("status");
+const message = document.getElementById("status");
 
-radio.src = "https://cdn1.suno.ai/1a06f788-336e-4e39-bdaf-dfb60b5d2041.mp3";
+function loadTrack() {
+  radio.src = encodeURIComponent(playlist[current]);
+  document.getElementById("track").textContent =
+    playlist[current].replace(/\.(mp3|m4a)$/i, "");
+}
 
-async function start() {
+async function playMusic() {
   try {
     await radio.play();
-    status.textContent = "Now playing: handpan 1";
-  } catch (e) {
-    status.textContent = "Playback blocked. Tap Play Music.";
+    message.textContent = "Now playing";
+  } catch (error) {
+    message.textContent = "Playback error: " + error.message;
   }
 }
 
-radio.onerror = () => {
-  status.textContent = "Audio source unavailable.";
-};
+function changeTrack(direction) {
+  if (shuffle && playlist.length > 1) {
+    let next;
+    do {
+      next = Math.floor(Math.random() * playlist.length);
+    } while (next === current);
+    current = next;
+  } else {
+    current = (current + direction + playlist.length)
+      % playlist.length;
+  }
+  loadTrack();
+  playMusic();
+}
 
-start();
+function toggleShuffle() {
+  shuffle = !shuffle;
+  document.getElementById("shuffle").textContent =
+    "Shuffle: " + (shuffle ? "ON" : "OFF");
+}
+
+radio.addEventListener("ended", () => changeTrack(1));
+
+radio.addEventListener("error", () => {
+  message.textContent = "Unable to load audio file";
+});
+
+loadTrack();
 </script>
 
 </body>
