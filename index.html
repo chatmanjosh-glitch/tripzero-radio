@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trip Zero Radio</title>
+<style>
+body {
+  background: transparent;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+button {
+  padding: 12px 24px;
+  border-radius: 8px;
+}
+</style>
+</head>
+<body>
+
+<h3>TRIP ZERO RADIO</h3>
+<p id="status">Connecting...</p>
+
+<audio id="radio" autoplay loop
+preload="auto"></audio>
+
+<button onclick="start()">Play Music</button>
+
+<script>
+const radio = document.getElementById("radio");
+const status = document.getElementById("status");
+
+radio.src = "https://cdn1.suno.ai/1a06f788-336e-4e39-bdaf-dfb60b5d2041.mp3";
+
+async function start() {
+  try {
+    await radio.play();
+    status.textContent = "Now playing: handpan 1";
+  } catch (e) {
+    status.textContent = "Playback blocked. Tap Play Music.";
+  }
+}
+
+radio.onerror = () => {
+  status.textContent = "Audio source unavailable.";
+};
+
+start();
+</script>
+
+</body>
+</html>
