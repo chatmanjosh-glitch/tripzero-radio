@@ -2,6 +2,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trip Zero Radio</title>
 
@@ -10,7 +11,7 @@
   box-sizing: border-box;
 }
 
-body {
+html, body {
   margin: 0;
   padding: 0;
   background: transparent;
@@ -31,63 +32,63 @@ body {
 .station {
   color: #aaaaaa;
   font-size: 14px;
-  letter-spacing: 4px;
-  font-weight: 500;
+  letter-spacing: 5px;
+  margin-bottom: 10px;
 }
 
 .track {
-  font-size: 30px;
-  font-weight: 600;
-  margin: 10px 0;
+  font-size: 28px;
+  font-weight: bold;
+  margin-bottom: 10px;
 }
 
 .status {
+  font-size: 15px;
   color: #aaaaaa;
-  font-size: 14px;
   letter-spacing: 1px;
 }
 
 .wave {
   display: flex;
   align-items: center;
-  gap: 5px;
-  height: 65px;
+  gap: 4px;
+  height: 60px;
 }
 
 .wave span {
   width: 5px;
   background: white;
   border-radius: 10px;
-  animation: wave 0.8s infinite alternate;
+  animation: bounce 1s infinite alternate;
   animation-play-state: paused;
 }
 
-.playing .wave span {
+.wave.active span {
   animation-play-state: running;
 }
 
 .wave span:nth-child(1) {
-  height: 17px;
+  height: 18px;
   animation-delay: 0.1s;
 }
 
 .wave span:nth-child(2) {
-  height: 35px;
+  height: 36px;
   animation-delay: 0.3s;
 }
 
 .wave span:nth-child(3) {
-  height: 50px;
-  animation-delay: 0.2s;
-}
-
-.wave span:nth-child(4) {
-  height: 27px;
+  height: 52px;
   animation-delay: 0.5s;
 }
 
+.wave span:nth-child(4) {
+  height: 28px;
+  animation-delay: 0.2s;
+}
+
 .wave span:nth-child(5) {
-  height: 40px;
+  height: 42px;
   animation-delay: 0.4s;
 }
 
@@ -96,8 +97,8 @@ body {
   animation-delay: 0.6s;
 }
 
-@keyframes wave {
-  from { transform: scaleY(0.5); }
+@keyframes bounce {
+  from { transform: scaleY(0.45); }
   to { transform: scaleY(1); }
 }
 </style>
@@ -105,8 +106,8 @@ body {
 
 <body>
 
-<div class="radio-card" id="card">
-  <div class="wave">
+<div class="radio-card">
+  <div class="wave" id="wave">
     <span></span>
     <span></span>
     <span></span>
@@ -117,48 +118,121 @@ body {
 
   <div>
     <div class="station">TRIP ZERO RADIO</div>
-    <div class="track">Handpan 1</div>
-    <div class="status" id="status">READY</div>
+    <div class="track" id="track">Handpan 1</div>
+    <div class="status" id="status">CONNECTING</div>
   </div>
 </div>
 
-<audio
-  id="radio"
-  src="handpan%201.mp3"
-  loop
-  preload="auto">
-</audio>
+<audio id="audio" preload="auto"></audio>
 
-<script>
-const radio = document.getElementById("radio");
-const card = document.getElementById("card");
-const status = document.getElementById("status");
+<script type="module">
 
-radio.onplaying = () => {
-  card.classList.add("playing");
-  status.textContent = "NOW PLAYING";
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import { getDatabase, ref, onValue } from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyA3xqni-WSdEix0-OCFP1XhWrOEmvudePo",
+  authDomain: "trip-zero.firebaseapp.com",
+  databaseURL: "https://trip-zero-default-rtdb.firebaseio.com",
+  projectId: "trip-zero",
+  storageBucket: "trip-zero.firebasestorage.app",
+  messagingSenderId: "70899111003",
+  appId: "1:70899111003:web:6b2b56925e7e13d55c5b7e"
 };
 
-radio.onpause = () => {
-  card.classList.remove("playing");
-  status.textContent = "PAUSED";
-};
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const radioRef = ref(db, "radio");
 
-radio.onerror = () => {
-  status.textContent = "AUDIO UNAVAILABLE";
-};
-
-card.addEventListener("click", () => {
-  if (radio.paused) {
-    radio.play().catch(() => {
-      status.textContent = "PLAYBACK BLOCKED";
-    });
-  } else {
-    radio.pause();
+const playlist = [
+  {
+    title: "Handpan 1",
+    file: "handpan%201.mp3"
   }
+];
+
+const audio = document.getElementById("audio");
+const track = document.getElementById("track");
+const status = document.getElementById("status");
+const wave = document.getElementById("wave");
+
+let currentTrack = -1;
+let state = {};
+let revision = 0;
+
+async function applyState() {
+  const request = ++revision;
+  const index = Number(state.track ?? 0);
+
+  if (!playlist[index]) {
+    audio.pause();
+    status.textContent = "TRACK UNAVAILABLE";
+    wave.classList.remove("active");
+    return;
+  }
+
+  if (currentTrack !== index) {
+    currentTrack = index;
+    audio.src = playlist[index].file;
+    track.textContent = playlist[index].title;
+  }
+
+  let volume = Number(state.volume ?? 0.2);
+
+  if (!Number.isFinite(volume)) volume = 0.2;
+  if (volume > 1) volume /= 100;
+
+  audio.volume = Math.max(0, Math.min(1, volume));
+  audio.loop = state.repeat === true;
+
+  if (state.playing === true) {
+    try {
+      await audio.play();
+    } catch (error) {
+      if (request === revision) {
+        status.textContent = "PLAYBACK BLOCKED";
+        wave.classList.remove("active");
+      }
+    }
+  } else {
+    audio.pause();
+    status.textContent = "PAUSED";
+    wave.classList.remove("active");
+  }
+}
+
+audio.addEventListener("playing", () => {
+  status.textContent = "NOW PLAYING";
+  wave.classList.add("active");
 });
 
-radio.play().catch(() => {});
+audio.addEventListener("pause", () => {
+  status.textContent = "PAUSED";
+  wave.classList.remove("active");
+});
+
+audio.addEventListener("ended", () => {
+  status.textContent = "TRACK ENDED";
+  wave.classList.remove("active");
+});
+
+audio.addEventListener("error", () => {
+  status.textContent = "AUDIO ERROR";
+  wave.classList.remove("active");
+});
+
+onValue(radioRef, (snapshot) => {
+  state = snapshot.val() || {};
+  applyState();
+}, () => {
+  audio.pause();
+  status.textContent = "CONNECTION ERROR";
+  wave.classList.remove("active");
+});
+
 </script>
 
 </body>
