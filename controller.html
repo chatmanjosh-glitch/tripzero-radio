@@ -1,5 +1,4 @@
- 
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -7,92 +6,94 @@
 <title>Trip Zero Radio Controller</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 body {
-  background: #0a0a0a;
+  background: #0b0b0b;
   color: white;
   font-family: Arial, sans-serif;
   margin: 0;
-  padding: 30px 20px;
+  padding: 24px;
 }
 .player {
-  max-width: 420px;
+  max-width: 400px;
   margin: auto;
   background: #181818;
+  padding: 24px;
   border-radius: 24px;
-  padding: 30px 20px;
   text-align: center;
 }
 .brand {
-  font-size: 13px;
   letter-spacing: 5px;
+  font-size: 12px;
   color: #aaa;
 }
-.artwork {
-  background: #242424;
-  border-radius: 20px;
-  margin: 30px auto;
-  height: 180px;
-  width: 180px;
+.art {
+  background: #252525;
+  width: 170px;
+  height: 170px;
+  border-radius: 22px;
+  margin: 28px auto;
   display: grid;
   place-items: center;
   font-size: 75px;
 }
-h2 {
-  font-size: 28px;
-  margin-bottom: 8px;
-}
+h2 { margin-bottom: 8px; }
 .subtitle {
   color: #999;
-  font-size: 12px;
   letter-spacing: 3px;
+  font-size: 11px;
 }
 .controls {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  margin: 30px 0;
+  align-items: center;
+  margin: 28px 0;
 }
 button {
-  background: none;
-  color: white;
   border: none;
-  font-size: 24px;
+  background: #252525;
+  color: white;
+  padding: 12px;
+  border-radius: 10px;
   cursor: pointer;
-  padding: 10px;
+  font-size: 16px;
 }
 .play {
   background: white;
   color: black;
   border-radius: 50%;
-  width: 68px;
-  height: 68px;
+  width: 64px;
+  height: 64px;
+  font-size: 25px;
 }
+.active { color: #55e6a5; }
 input[type=range] {
   width: 100%;
   accent-color: white;
 }
-.active {
-  color: #65df9b;
+input[type=email],
+input[type=password] {
+  width: 100%;
+  padding: 12px;
+  margin: 6px 0;
+  border: 1px solid #444;
+  border-radius: 8px;
+  background: #222;
+  color: white;
 }
-.status {
-  color: #aaa;
+#status {
   font-size: 12px;
-  margin-top: 25px;
+  color: #aaa;
+  margin: 20px 0;
 }
 .library {
-  border-top: 1px solid #333;
-  margin-top: 25px;
-  padding-top: 20px;
   text-align: left;
+  border-top: 1px solid #333;
+  padding-top: 20px;
 }
-.track {
-  background: #242424;
-  border-radius: 10px;
-  padding: 16px;
-  margin-top: 12px;
+.song {
+  width: 100%;
+  text-align: left;
 }
 </style>
 </head>
@@ -100,51 +101,206 @@ input[type=range] {
 <body>
 
 <div class="player">
+  <div class="brand">TRIP ZERO RADIO</div>
 
-<div class="brand">TRIP ZERO RADIO</div>
+  <div id="login">
+    <h3>Controller Login</h3>
+    <input id="email" type="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password">
+    <button id="loginButton">Sign In</button>
+  </div>
 
-<div class="artwork">♫</div>
+  <div id="dashboard" hidden>
+    <div class="art">♫</div>
+    <h2 id="track">Handpan 1</h2>
+    <div class="subtitle">FLYESTT RADIO</div>
 
-<h2 id="track">Handpan 1</h2>
-<div class="subtitle">FLYESTT RADIO</div>
+    <div class="controls">
+      <button id="shuffle" title="Shuffle">⤨</button>
+      <button id="previous" title="Previous">⏮</button>
+      <button class="play" id="play">▶</button>
+      <button id="next" title="Next">⏭</button>
+      <button id="repeat" title="Repeat">↻</button>
+    </div>
 
-<div class="controls">
-  <button id="shuffle" aria-label="Shuffle">⤨</button>
-  <button id="previous" aria-label="Previous">⏮</button>
-  <button class="play" id="play" aria-label="Play or pause">▶</button>
-  <button id="next" aria-label="Next">⏭</button>
-  <button id="repeat" aria-label="Repeat">↻</button>
+    <p id="volumeLabel">Volume: 30%</p>
+    <input id="volume" type="range" min="0" max="100" value="30">
+
+    <div class="library">
+      <p>MUSIC LIBRARY</p>
+      <button class="song" id="song">01 — Handpan 1</button>
+    </div>
+
+    <br>
+    <button id="logout">Sign Out</button>
+  </div>
+
+  <p id="status">Connecting to Firebase...</p>
 </div>
 
-<p>Volume: <span id="volumeText">50%</span></p>
+<script type="module">
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 
-<input type="range" id="volume"
-min="0" max="100" value="50">
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
+} from
+"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 
-<div class="status" id="status">
-  Awaiting Firebase connection
-</div>
+import {
+  getDatabase,
+  ref,
+  onValue,
+  update,
+  serverTimestamp
+} from
+"https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
 
-<div class="library">
-  MUSIC LIBRARY
-  <div class="track">01 — Handpan 1</div>
-</div>
+const firebaseConfig = {
+  apiKey: "AIzaSyA3xqni-WSdEix0-OCFP1XhWrOEmvudePo",
+  authDomain: "trip-zero.firebaseapp.com",
+  databaseURL: "https://trip-zero-default-rtdb.firebaseio.com",
+  projectId: "trip-zero",
+  storageBucket: "trip-zero.firebasestorage.app",
+  messagingSenderId: "70899111003",
+  appId: "1:70899111003:web:6b2b56925e7e13d55c5b7e"
+};
 
-</div>
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+const radioRef = ref(db, "radio");
 
-<script>
-const status = document.getElementById("status");
+const el = id => document.getElementById(id);
 
-document.querySelectorAll("button").forEach(button => {
-  button.addEventListener("click", () => {
-    status.textContent = "Controller not connected yet";
-  });
+const owner = "FDwncIKe4HYj7zqHl3iwagXQ5mE2";
+
+const playlist = [
+  { title: "Handpan 1", file: "handpan 1.mp3" }
+];
+
+let state = {
+  track: 0,
+  playing: false,
+  shuffle: false,
+  repeat: false,
+  volume: 30
+};
+
+function render() {
+  el("track").textContent =
+    playlist[state.track]?.title || "Unknown track";
+
+  el("play").textContent = state.playing ? "Ⅱ" : "▶";
+  el("shuffle").classList.toggle("active", state.shuffle);
+  el("repeat").classList.toggle("active", state.repeat);
+  el("volume").value = state.volume;
+  el("volumeLabel").textContent = "Volume: " + state.volume + "%";
+}
+
+async function send(changes) {
+  if (auth.currentUser?.uid !== owner) return;
+
+  try {
+    await update(radioRef, changes);
+    el("status").textContent = "Command saved";
+  } catch (error) {
+    el("status").textContent = error.message;
+  }
+}
+
+el("loginButton").onclick = async () => {
+  try {
+    await signInWithEmailAndPassword(
+      auth,
+      el("email").value.trim(),
+      el("password").value
+    );
+    el("password").value = "";
+  } catch (error) {
+    el("status").textContent = error.message;
+  }
+};
+
+onAuthStateChanged(auth, user => {
+  const allowed = user?.uid === owner;
+
+  el("login").hidden = allowed;
+  el("dashboard").hidden = !allowed;
+
+  el("status").textContent = allowed
+    ? "Controller authenticated"
+    : "Sign in with your Trip Zero account";
 });
 
-document.getElementById("volume").oninput = function() {
-  document.getElementById("volumeText").textContent =
-    this.value + "%";
+onValue(radioRef, snapshot => {
+  state = {
+    track: 0,
+    playing: false,
+    shuffle: false,
+    repeat: false,
+    volume: 30,
+    ...snapshot.val()
+  };
+
+  render();
+}, error => {
+  el("status").textContent = error.message;
+});
+
+el("play").onclick = () => send({
+  playing: !state.playing
+});
+
+el("shuffle").onclick = () => send({
+  shuffle: !state.shuffle
+});
+
+el("repeat").onclick = () => send({
+  repeat: !state.repeat
+});
+
+function changeTrack(direction) {
+  let next = (state.track + direction + playlist.length)
+    % playlist.length;
+
+  if (state.shuffle && playlist.length > 1) {
+    do {
+      next = Math.floor(Math.random() * playlist.length);
+    } while (next === state.track);
+  }
+
+  send({
+    track: next,
+    playing: true,
+    restart: serverTimestamp()
+  });
+}
+
+el("next").onclick = () => changeTrack(1);
+el("previous").onclick = () => changeTrack(-1);
+
+el("volume").oninput = () => {
+  el("volumeLabel").textContent =
+    "Volume: " + el("volume").value + "%";
 };
+
+el("volume").onchange = () => send({
+  volume: Number(el("volume").value)
+});
+
+el("song").onclick = () => send({
+  track: 0,
+  playing: true,
+  restart: serverTimestamp()
+});
+
+el("logout").onclick = () => signOut(auth);
+
+render();
 </script>
 
 </body>
