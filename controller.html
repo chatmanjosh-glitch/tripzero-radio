@@ -1,0 +1,151 @@
+ 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trip Zero Radio Controller</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+body {
+  background: #0a0a0a;
+  color: white;
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 30px 20px;
+}
+.player {
+  max-width: 420px;
+  margin: auto;
+  background: #181818;
+  border-radius: 24px;
+  padding: 30px 20px;
+  text-align: center;
+}
+.brand {
+  font-size: 13px;
+  letter-spacing: 5px;
+  color: #aaa;
+}
+.artwork {
+  background: #242424;
+  border-radius: 20px;
+  margin: 30px auto;
+  height: 180px;
+  width: 180px;
+  display: grid;
+  place-items: center;
+  font-size: 75px;
+}
+h2 {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+.subtitle {
+  color: #999;
+  font-size: 12px;
+  letter-spacing: 3px;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 30px 0;
+}
+button {
+  background: none;
+  color: white;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  padding: 10px;
+}
+.play {
+  background: white;
+  color: black;
+  border-radius: 50%;
+  width: 68px;
+  height: 68px;
+}
+input[type=range] {
+  width: 100%;
+  accent-color: white;
+}
+.active {
+  color: #65df9b;
+}
+.status {
+  color: #aaa;
+  font-size: 12px;
+  margin-top: 25px;
+}
+.library {
+  border-top: 1px solid #333;
+  margin-top: 25px;
+  padding-top: 20px;
+  text-align: left;
+}
+.track {
+  background: #242424;
+  border-radius: 10px;
+  padding: 16px;
+  margin-top: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="player">
+
+<div class="brand">TRIP ZERO RADIO</div>
+
+<div class="artwork">♫</div>
+
+<h2 id="track">Handpan 1</h2>
+<div class="subtitle">FLYESTT RADIO</div>
+
+<div class="controls">
+  <button id="shuffle" aria-label="Shuffle">⤨</button>
+  <button id="previous" aria-label="Previous">⏮</button>
+  <button class="play" id="play" aria-label="Play or pause">▶</button>
+  <button id="next" aria-label="Next">⏭</button>
+  <button id="repeat" aria-label="Repeat">↻</button>
+</div>
+
+<p>Volume: <span id="volumeText">50%</span></p>
+
+<input type="range" id="volume"
+min="0" max="100" value="50">
+
+<div class="status" id="status">
+  Awaiting Firebase connection
+</div>
+
+<div class="library">
+  MUSIC LIBRARY
+  <div class="track">01 — Handpan 1</div>
+</div>
+
+</div>
+
+<script>
+const status = document.getElementById("status");
+
+document.querySelectorAll("button").forEach(button => {
+  button.addEventListener("click", () => {
+    status.textContent = "Controller not connected yet";
+  });
+});
+
+document.getElementById("volume").oninput = function() {
+  document.getElementById("volumeText").textContent =
+    this.value + "%";
+};
+</script>
+
+</body>
+</html>
